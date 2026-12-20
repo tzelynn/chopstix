@@ -1,25 +1,26 @@
 import SwiftUI
 
-/// The app icon: the vector artwork in Resources/AppIcon.svg on a macOS-style squircle, so it can be
-/// rendered at any size (and exported for the bundle).
+/// The app icon: the full-bleed vector artwork in Resources/AppIcon.svg (background included), clipped to
+/// a macOS-style squircle so it can be rendered at any size (and exported for the bundle).
 struct AppIconView: View {
     var body: some View {
         GeometryReader { geo in
             let s = geo.size.width / 1024
+            let tile = RoundedRectangle(cornerRadius: 185 * s, style: .continuous)
             ZStack {
-                // macOS icon grid: 824pt squircle centred in 1024.
-                RoundedRectangle(cornerRadius: 185 * s, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(hex: 0xFFFBF3), Color(hex: 0xF4E8D4)], startPoint: .top, endPoint: .bottom))
-                    .frame(width: 824 * s, height: 824 * s)
+                // macOS icon grid: 824pt squircle centred in 1024. The fill only shows if the SVG fails to load.
+                tile
+                    .fill(Color(hex: 0xBFE0D1))
                     .shadow(color: .black.opacity(0.22), radius: 18 * s, y: 10 * s)
 
                 if let artwork = AppIcon.artwork {
                     Image(nsImage: artwork)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: 680 * s, height: 680 * s)
+                        .clipShape(tile)
                 }
             }
+            .frame(width: 824 * s, height: 824 * s)
             .frame(width: geo.size.width, height: geo.size.height)
         }
     }
@@ -32,7 +33,7 @@ enum AppIcon {
         let url = Bundle.main.url(forResource: "AppIcon", withExtension: "svg")
             ?? Bundle.module.url(forResource: "AppIcon", withExtension: "svg")
         guard let image = url.flatMap(NSImage.init(contentsOf:)) else { return nil }
-        // The SVG's intrinsic size is 48pt; SwiftUI rasterises at that size, so enlarge it to stay crisp.
+        // SwiftUI rasterises at the image's size, so make it large to stay crisp.
         image.size = NSSize(width: 1024, height: 1024)
         return image
     }()
